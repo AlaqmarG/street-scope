@@ -1,0 +1,20 @@
+{
+  "timestamp_iso": "2025-12-17T21:47:05.378627+00:00",
+  "timestamp_utc": "2025-12-17 21:47:05 UTC",
+  "image_file": "20251217_214705.jpg",
+  "image_path": "/Users/condyl/Developer/school/cosc-3p71/project/p1/src/captures/20251217_214705.jpg",
+  "latitude": 43.159109666666666,
+  "longitude": -79.24021283333333,
+  "heading_degrees": null,
+  "heading_cardinal": null,
+  "heading_accuracy": null,
+  "course_degrees": 236.1,
+  "course_cardinal": "SW",
+  "course_accuracy": null,
+  "direction_degrees": 236.1,
+  "direction_cardinal": "SW",
+  "direction_accuracy": null,
+  "direction_source": "course",
+  "danger_score": 0,
+  "road_condition_classification": "safe"
+}

@@ -1,0 +1,159 @@
+\documentclass[conference]{IEEEtran}
+%\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+%\usepackage{algorithmic}
+%\usepackage{algorithm}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{float}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{AZXORA IT Industry Project (COSC 3P71)}
+
+\author{
+\IEEEauthorblockN{Connor Bernard}
+\IEEEauthorblockA{\textit{Department of Computer Science} \\
+\textit{Brock University}\\
+St. Catharines, Canada \\
+cb22vd@brocku.ca, 7531692}
+\and
+\IEEEauthorblockN{Alaqmar Gandhi}
+\IEEEauthorblockA{\textit{Department of Computer Science} \\
+\textit{Brock University}\\
+St. Catharines, Canada \\
+ag22oq@brocku.ca, 7665540}
+\and
+\IEEEauthorblockN{Braxton Holmes}
+\IEEEauthorblockA{\textit{Department of Computer Science} \\
+\textit{Brock University}\\
+St. Catharines, Canada \\
+mf23oh@brocku.ca, 7855075}
+\and
+\IEEEauthorblockN{Pamela Soltero}
+\IEEEauthorblockA{\textit{Department of Computer Science} \\
+\textit{Brock University}\\
+St. Catharines, Canada \\
+ps22lm@brocku.ca, 7568256}
+}
+
+\maketitle
+
+\begin{abstract}
+  to be added
+\end{abstract}
+
+\section{Introduction}
+% to be added
+
+\section{Data Collection and Annotation}
+
+\subsection{Area Selection}
+
+The data collection area covers downtown St. Catharines, Ontario. The capture zone was defined using Google Earth and has a total area of approximately 1.23 km$^2$. The region contains a dense street network with a mix of residential roads, commercial streets, multi-lane segments, frequent intersections, crosswalks, and noticeable surface defects.
+
+This area was chosen because it has a wide range of different road conditions, including surface wear, potholes, temporary construction zones, and curbside parking. Building density and tree cover create uneven lighting, especially at intersections and along narrower streets.
+
+The denseness of the area allows us to easily collect 500+ frames within the small area, and the variety of road conditions allows us to create a diverse dataset.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/area_selection.png}
+  \caption{Selected data collection area covering the downtown core of St. Catharines, Ontario (approximately 1.23 km$^2$), as defined using Google Earth.}
+  \label{fig:area-selection}
+\end{figure}
+
+
+\subsection{Custom Data Collection Platform}
+
+Data was collected from a Toyota RAV4 using a forward-facing Logitech MX Brio 705 webcam mounted on the inside of the windshield near the rear-view mirror. The camera was angled slightly downward as to focus the capture on the street ahead, while not including the interior or front hood of the vehicle. A laptop in the vehicle provided power, ran the capture application, and stored the captured images and per-image metadata.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/webcam_setup.png}
+  \caption{In-vehicle data collection setup showing the windshield-mounted forward-facing webcam used for capture.}
+  \label{fig:webcam-setup}
+\end{figure}
+
+\subsection{Automated Image Acquisition Pipeline}
+
+Image acquisition was done with a desktop capture application written in Python on macOS using PyObjC and AVFoundation for image capture. At launch, the application opens a photo capture session, lists available cameras, and starts tracking the vehicles location.
+
+While driving, the capture application used an auto-capture mode based on distance traveled. GPS position was streamed as NMEA sentences over a TCP connection from a smartphone running GPS2IP Lite (configured by host/port in the application). Every 0.5 seconds, the application computed the Haversine distance between the current coordinate and the last capture coordinate. When the distance exceeded 25 m (chosen to balance spatial coverage with redundancy), a new frame was saved and the reference location was updated. A short cooldown reduced duplicate triggers from back-to-back timer ticks.
+
+Each capture produced a JPEG image and a JSON metadata file with the same UTC timestamp-based base name. The JSON record stores the UTC timestamp, image filename, latitude, longitude, and direction of travel. Direction is taken from device heading when available, otherwise from GPS course, otherwise from the difference in bearing between consecutive GPS fixes.
+
+\subsection{Data Annotation Strategy}
+
+All annotations were produced manually using a local installation of CVAT. Each captured frame was reviewed and road-surface issues were marked with axis-aligned bounding boxes. Labels were assigned using a fixed set of defect classes: pothole, crack, flooding, construction\_zone, debris, uneven\_surface, speed\_bump, road\_patch, manhole\_cover, and sewage\_drain.
+
+Annotations were exported in YOLO text format, with one \texttt{.txt} file per image using the same base filename. Each line follows the standard YOLO convention \texttt{class\_id x\_center y\_center width height} with all coordinates normalized to $[0,1]$. Images with no visible defects were left without a label file.
+
+After labeling, each image was assigned a scalar danger score and a coarse road-condition label. The score is computed from the YOLO boxes by summing a weighted area term for each labeled object (class-dependent weights multiplied by bounding-box area). The total is written back into the per-image JSON metadata as \texttt{danger\_score}, along with \texttt{road\_condition\_classification} using fixed thresholds: scores $< 8$ are labeled \texttt{safe}, scores in $[8, 20)$ are \texttt{minor\_issues}, and scores $\ge 20$ are \texttt{major\_issues}.
+
+These derived danger scores are later incorporated as weighted penalties on road segments during graph construction and safety-aware route planning.
+
+\subsection{Dataset Organization and Format}
+
+The dataset is stored as a set of per-frame files keyed by a shared timestamp-based base name. For each capture at time $t$, the platform writes:
+\begin{itemize}
+  \item \textbf{Image}: a JPEG file \texttt{YYYYMMDD\_HHMMSS.jpg}
+  \item \textbf{Metadata}: a JSON file \texttt{YYYYMMDD\_HHMMSS.json} containing the capture timestamp and GPS fields
+  \item \textbf{(Optional) Labels}: a YOLO label file \texttt{YYYYMMDD\_HHMMSS.txt} produced during annotation
+\end{itemize}
+
+The JSON metadata record contains the following fields:
+\begin{itemize}
+  \item \textbf{Time}: \texttt{timestamp\_iso}, \texttt{timestamp\_utc}
+  \item \textbf{Image identifiers}: \texttt{image\_file}, \texttt{image\_path}
+  \item \textbf{Position}: \texttt{latitude}, \texttt{longitude}
+  \item \textbf{Heading (device)}: \texttt{heading\_degrees}, \texttt{heading\_cardinal}, \texttt{heading\_accuracy}
+  \item \textbf{Course (GPS)}: \texttt{course\_degrees}, \texttt{course\_cardinal}, \texttt{course\_accuracy}
+  \item \textbf{Direction used}: \texttt{direction\_degrees}, \texttt{direction\_cardinal}, \texttt{direction\_accuracy}
+  \item \textbf{Direction source}: \texttt{direction\_source} $\in$ \{\texttt{heading}, \texttt{course}, \texttt{derived}\}
+  \item \textbf{(Optional) Derived fields}: \texttt{danger\_score}, \texttt{road\_condition\_classification}
+\end{itemize}
+
+YOLO label files follow the standard one-object-per-line format \texttt{class\_id x\_center y\_center width height}, with normalized coordinates. This layout allows the dataset to be used either as (i) raw images with geotags, or (ii) a labeled detection dataset by pairing each image with its matching \texttt{.txt} file when available.
+
+For analysis and plotting, the dataset can also be exported to a single CSV file with one row per capture. The exporter reads the JSON metadata as the primary record and, when a matching \texttt{.txt} label file exists, adds per-class object counts to the row.
+
+\subsection{Dataset Summary}
+
+The final dataset is split into training and test subsets under \texttt{dataset/}. The training set contains 645 captured frames (645 JPEG images with matching JSON metadata), collected between \texttt{20251114\_191100} and \texttt{20251217\_220407}. All training images include GPS coordinates and direction fields, and all have derived road-condition fields (\texttt{danger\_score} and \texttt{road\_condition\_classification}) written into the JSON metadata. The labeled portion of the training set includes 434 images with non-empty YOLO annotation files. The test set contains 109 frames (109 JPEG+JSON pairs) over a similar time span (\texttt{20251114\_191114} to \texttt{20251217\_220305}), with 67 images having non-empty YOLO annotations.
+
+To verify spatial coverage and adherence to the single-area constraint, the GPS location of each captured frame was plotted on a map of the study area.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figures/image_coverage_map.png}
+    \caption{Geospatial distribution of all captured image frames within the 1.23 km$^2$ downtown St.\ Catharines study area. Each point represents a single image capture and is color-coded by road condition classification (green: safe, yellow: minor issues, red: major issues).}
+    \label{fig:image-coverage}
+\end{figure}
+
+\section{Geospatial Mapping and Graph Construction}
+% Component 2
+
+
+\section{AI Model Development and Fine-tuning}
+% Component 3
+
+\section{Intelligent Navigation System}
+% Component 4
+
+\section{Conclusion}
+% to be added
+
+\appendix
+\section{Dataset Availability}
+
+The full dataset used in this project, including raw images, metadata files, and annotations, is available as a \texttt{.zip} file at the following link (Google Drive):
+
+\url{https://drive.google.com/file/d/1gQL5eJw3Y28ixbXJKIVDw-mW7gNcOMT-/view?usp=sharing}
+
+\end{document}
