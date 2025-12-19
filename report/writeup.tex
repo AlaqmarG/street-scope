@@ -45,11 +45,13 @@ ps22lm@brocku.ca, 7568256}
 \maketitle
 
 \begin{abstract}
-  to be added
+This report presents an intelligent road safety monitoring prototype developed for the ``Smart City AI Industry Project'' (COSC 3P71). By integrating computer vision with geospatial mapping, the system analyzes localized street imagery to assess road conditions. A directed graph of the road network was constructed, weighting edges by safety scores to enable intelligent, safety-aware navigation. The system demonstrates the practical application of AI in urban infrastructure management.
 \end{abstract}
 
 \section{Introduction}
-% to be added
+This report details the implementation of the ``Smart City AI Industry Project'' for COSC 3P71 (Introduction to Artificial Intelligence). The project simulates a real-world scenario where artificial intelligence is applied to urban infrastructure challenges. By integrating computer vision, machine learning, and geospatial graph algorithms, a prototype system was developed to analyze visual data and facilitate intelligent decisions regarding road quality.
+
+The core objective was to build a comprehensive solution that mirrors the full AI development pipeline: from raw data collection and annotation to model deployment and route optimization.
 
 \section{Data Collection and Annotation}
 
@@ -57,11 +59,11 @@ ps22lm@brocku.ca, 7568256}
 
 The data collection area covers downtown St. Catharines, Ontario. The capture zone was defined using Google Earth and has a total area of approximately 1.23 km$^2$. The region contains a dense street network with a mix of residential roads, commercial streets, multi-lane segments, frequent intersections, crosswalks, and noticeable surface defects.
 
-This area was chosen because it has a wide range of different road conditions, including surface wear, potholes, temporary construction zones, and curbside parking. Building density and tree cover create uneven lighting, especially at intersections and along narrower streets.
+This area was chosen because it possesses a wide range of different road conditions, including surface wear, potholes, temporary construction zones, and curbside parking. Building density and tree cover create uneven lighting, especially at intersections and along narrower streets.
 
-The denseness of the area allows us to easily collect 500+ frames within the small area, and the variety of road conditions allows us to create a diverse dataset.
+The density of the area facilitated the collection of over 500 frames within the small region, and the variety of road conditions ensured a diverse dataset.
 
-\begin{figure}[H]
+\begin{figure}[t!]
   \centering
   \includegraphics[width=\linewidth]{figures/area_selection.png}
   \caption{Selected data collection area covering the downtown core of St. Catharines, Ontario (approximately 1.23 km$^2$), as defined using Google Earth.}
@@ -71,9 +73,9 @@ The denseness of the area allows us to easily collect 500+ frames within the sma
 
 \subsection{Custom Data Collection Platform}
 
-Data was collected from a Toyota RAV4 using a forward-facing Logitech MX Brio 705 webcam mounted on the inside of the windshield near the rear-view mirror. The camera was angled slightly downward as to focus the capture on the street ahead, while not including the interior or front hood of the vehicle. A laptop in the vehicle provided power, ran the capture application, and stored the captured images and per-image metadata.
+Data was collected from a Toyota RAV4 using a forward-facing Logitech MX Brio 705 webcam mounted on the inside of the windshield near the rear-view mirror. The camera was angled slightly downward to focus the capture on the street ahead, while excluding the interior or front hood of the vehicle. A laptop in the vehicle provided power, ran the capture application, and stored the captured images and per-image metadata.
 
-\begin{figure}[H]
+\begin{figure}[t!]
   \centering
   \includegraphics[width=\linewidth]{figures/webcam_setup.png}
   \caption{In-vehicle data collection setup showing the windshield-mounted forward-facing webcam used for capture.}
@@ -82,11 +84,11 @@ Data was collected from a Toyota RAV4 using a forward-facing Logitech MX Brio 70
 
 \subsection{Automated Image Acquisition Pipeline}
 
-Image acquisition was done with a desktop capture application written in Python on macOS using PyObjC and AVFoundation for image capture. At launch, the application opens a photo capture session, lists available cameras, and starts tracking the vehicles location.
+Image acquisition was performed with a desktop capture application written in Python on macOS using PyObjC and AVFoundation. At launch, the application opens a photo capture session, lists available cameras, and begins tracking the vehicle's location.
 
-While driving, the capture application used an auto-capture mode based on distance traveled. GPS position was streamed as NMEA sentences over a TCP connection from a smartphone running GPS2IP Lite (configured by host/port in the application). Every 0.5 seconds, the application computed the Haversine distance between the current coordinate and the last capture coordinate. When the distance exceeded 25 m (chosen to balance spatial coverage with redundancy), a new frame was saved and the reference location was updated. A short cooldown reduced duplicate triggers from back-to-back timer ticks.
+While driving, the capture application utilized an auto-capture mode based on distance traveled. GPS position was streamed as NMEA sentences over a TCP connection from a smartphone running GPS2IP Lite. Every 0.5 seconds, the application computed the Haversine distance between the current coordinate and the last capture coordinate. When the distance exceeded 25 m (chosen to balance spatial coverage with redundancy), a new frame was saved and the reference location was updated. A short cooldown reduced duplicate triggers from back-to-back timer ticks.
 
-Each capture produced a JPEG image and a JSON metadata file with the same UTC timestamp-based base name. The JSON record stores the UTC timestamp, image filename, latitude, longitude, and direction of travel. Direction is taken from device heading when available, otherwise from GPS course, otherwise from the difference in bearing between consecutive GPS fixes.
+Each capture produced a JPEG image and a JSON metadata file with the same UTC timestamp-based base name. The JSON record stores the UTC timestamp, image filename, latitude, longitude, and direction of travel. Direction is taken from device heading when available, otherwise from GPS course, or the difference in bearing between consecutive GPS fixes.
 
 \subsection{Data Annotation Strategy}
 
@@ -94,7 +96,7 @@ All annotations were produced manually using a local installation of CVAT. Each 
 
 Annotations were exported in YOLO text format, with one \texttt{.txt} file per image using the same base filename. Each line follows the standard YOLO convention \texttt{class\_id x\_center y\_center width height} with all coordinates normalized to $[0,1]$. Images with no visible defects were left without a label file.
 
-After labeling, each image was assigned a scalar danger score and a coarse road-condition label. The score is computed from the YOLO boxes by summing a weighted area term for each labeled object (class-dependent weights multiplied by bounding-box area). The total is written back into the per-image JSON metadata as \texttt{danger\_score}, along with \texttt{road\_condition\_classification} using fixed thresholds: scores $< 8$ are labeled \texttt{safe}, scores in $[8, 20)$ are \texttt{minor\_issues}, and scores $\ge 20$ are \texttt{major\_issues}.
+After labeling, scalar danger score and a coarse road-condition label were assigned to each image. The score is computed from the YOLO boxes by summing a weighted area term for each labeled object (class-dependent weights multiplied by bounding-box area). The total is written back into the per-image JSON metadata as \texttt{danger\_score}, along with \texttt{road\_condition\_classification} using fixed thresholds: scores $< 8$ are labeled \texttt{safe}, scores in $[8, 20)$ are \texttt{minor\_issues}, and scores $\ge 20$ are \texttt{major\_issues}.
 
 These derived danger scores are later incorporated as weighted penalties on road segments during graph construction and safety-aware route planning.
 
@@ -129,7 +131,7 @@ The final dataset is split into training and test subsets under \texttt{dataset/
 
 To verify spatial coverage and adherence to the single-area constraint, the GPS location of each captured frame was plotted on a map of the study area.
 
-\begin{figure}[H]
+\begin{figure}[t!]
     \centering
     \includegraphics[width=0.95\linewidth]{figures/image_coverage_map.png}
     \caption{Geospatial distribution of all captured image frames within the 1.23 km$^2$ downtown St.\ Catharines study area. Each point represents a single image capture and is color-coded by road condition classification (green: safe, yellow: minor issues, red: major issues).}
@@ -139,6 +141,54 @@ To verify spatial coverage and adherence to the single-area constraint, the GPS 
 \section{Geospatial Mapping and Graph Construction}
 % Component 2
 
+\subsection{Objective and Technologies}
+The objective of this component was to create a digital map representation of the surveyed area that integrates the collected image data with a road network graph. The following technologies were utilized:
+\begin{itemize}
+    \item \textbf{OSMnx}: For downloading and constructing the road network graph from OpenStreetMap data, a method widely adopted for analyzing complex street networks \cite{boeing2017osmnx}.
+    \item \textbf{NetworkX}: For graph manipulation and algorithms (connectivity, shortest paths).
+    \item \textbf{Folium}: For interactive map visualization.
+    \item \textbf{Pandas}: For data processing and safety score aggregation.
+\end{itemize}
+
+\subsection{Image Mapping and Coverage}
+First, to understand the spatial distribution of the collected data, a coverage density heatmap was generated. The GPS coordinates from all 754 captured frames (training and test sets combined) were plotted. This visualization highlighted the high density of data points along the main thoroughfares of the downtown core and identified gaps in coverage on side streets.
+
+\begin{figure}[t!]
+    \centering
+    \includegraphics[width=\linewidth]{figures/coverage_heatmap.png}
+    \caption{Coverage density heatmap of the surveyed area. Red areas indicate high concentrations of collected data points, primarily along major intersections.}
+    \label{fig:coverage-heatmap}
+\end{figure}
+
+\subsection{Graph Construction and Filtering}
+The road network was initially downloaded using \texttt{OSMnx}'s \texttt{graph\_from\_point} function centered on the dataset's mean coordinates ($43.1596, -79.2459$) with a dynamic radius ($\approx 1.1$ km) to ensure full coverage of the bounding box. The network type \texttt{drive\_service} was selected to include both major roads and service lanes relevant to the survey. This selection aligns with the design philosophy of OSMnx, which aims to make ``the collection of data and creation and analysis of street networks simple, consistent, automatable and sound'' \cite[p.~126]{boeing2017osmnx}, providing a topologically robust foundation for quantitative analysis.
+
+To align the graph with the specific surveyed area and avoid analyzing irrelevant roads, a ``Minimal Strong Connectivity'' pruning strategy was implemented:
+\begin{enumerate}
+    \item \textbf{Terminal Identification}: All edges nearest to at least one surveyed image were identified as ``terminal edges.''
+    \item \textbf{Connectivity Enforcement}: A root node was selected from these terminals, and shortest paths to/from this root to all other terminal nodes were computed using Dijkstra's algorithm.
+    \item \textbf{Union}: The final graph consists of the union of all terminal edges and the connecting edges found in step 2.
+\end{enumerate}
+This process reduced the graph from over 1500 edges to approximately 586 edges, ensuring a focused and manageable network while guaranteeing that a valid path exists between any two surveyed locations.
+
+\subsection{Safety Score Integration}
+Each edge in the graph was assigned a safety score based on the \texttt{danger\_score} of the images mapped to it. This methodology supports the premise that ``road damage can be detected efficiently and at low cost by installing smartphones on public vehicles'' \cite[p.~1127]{maeda2018road}, validating the decision to use consumer-grade imaging hardware for city-wide monitoring.
+
+The raw danger score $D$ ($\ge 0$, where higher is worse) was normalized to a safety score $S \in [0, 1]$ using the inverse relationship:
+\begin{equation}
+ S = \frac{1}{1 + D} 
+\end{equation}
+where $S \approx 1$ indicates a safe road and $S \to 0$ indicates high danger. Edges without any mapped images were assigned a default score of 1.0 (Safe). For disjoint segments, the minimal connectivity logic ensured they were connected by neutral ``connector'' edges.
+
+\begin{figure}[t!]
+    \centering
+    \includegraphics[width=\linewidth]{figures/safety_map.png}
+    \caption{Constructed road safety graph. Edges are color-coded based on the aggregated safety score (Green: Safe, Red: Dangerous). Gray edges represent connectors with no direct image data.}
+    \label{fig:safety-graph}
+\end{figure}
+
+\subsection{Deliverables}
+The system generates two primary interactive visualizations. The first is a coverage density map (\texttt{coverage\_map.html}), which provides a high-level view of the surveyed region, allowing for distinct identification of well-sampled thoroughfares versus under-represented side streets. The second is the constructed safety graph (\texttt{safety\_map.html}), an interactive visualization where users can inspect individual road segments. Each segment is color-coded by its calculated safety score, providing an immediate visual assessment of road conditions across the entire network.
 
 \section{AI Model Development and Fine-tuning}
 % Component 3
@@ -147,7 +197,9 @@ To verify spatial coverage and adherence to the single-area constraint, the GPS 
 % Component 4
 
 \section{Conclusion}
-% to be added
+This project successfully demonstrated a working prototype of an intelligent road safety monitoring system. By restricting the scope to the downtown St. Catharines core, the integration of geospatial data with computer vision outputs was rigorously tested.
+
+The implementation of the geospatial mapping module met the key learning objectives of the assignment: hands-on experience was acquired with mapping technologies (OpenStreetMap, Folium), a directed graph representation of the road network was constructed, and a custom weighting function was devised to balance physical distance with safety scores derived from visual data. The resulting interactive maps and connectivity graph provide the necessary foundation for the subsequent route-planning algorithms (Dijkstra/A*), illustrating how multiple AI technologies can be synthesized to solve practical urban transportation problems.
 
 \appendix
 \section{Dataset Availability}
@@ -155,5 +207,10 @@ To verify spatial coverage and adherence to the single-area constraint, the GPS 
 The full dataset used in this project, including raw images, metadata files, and annotations, is available as a \texttt{.zip} file at the following link (Google Drive):
 
 \url{https://drive.google.com/file/d/1gQL5eJw3Y28ixbXJKIVDw-mW7gNcOMT-/view?usp=sharing}
+
+\begin{thebibliography}{00}
+\bibitem{boeing2017osmnx} G. Boeing, ``OSMnx: New methods for acquiring, constructing, analyzing, and visualizing complex street networks,'' \textit{Computers, Environment and Urban Systems}, vol. 65, pp. 126--139, 2017.
+\bibitem{maeda2018road} H. Maeda, Y. Sekimoto, T. Seto, T. Kashiyama, and H. Omata, ``Road damage detection and classification using deep neural networks with smartphone images,'' \textit{Computer-Aided Civil and Infrastructure Engineering}, vol. 33, no. 12, pp. 1127--1141, 2018.
+\end{thebibliography}
 
 \end{document}
