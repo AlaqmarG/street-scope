@@ -1,4 +1,5 @@
 
+import os
 import pandas as pd
 import osmnx as ox
 import networkx as nx
@@ -73,10 +74,8 @@ def generate_safety_map():
     train_df['nearest_v'] = [e[1] for e in nearest_edges]
     train_df['nearest_key'] = [e[2] for e in nearest_edges]
 
-    # Calculate IS_SAFE per image (Threshold: danger < 8 based on report)
-    # If danger score is missing/invalid, assume Safe (or handle as 0)
-    train_df['danger_score_numeric'] = pd.to_numeric(train_df['danger_score'], errors='coerce').fillna(0)
-    train_df['is_image_safe'] = train_df['danger_score_numeric'] < 8
+    # Calculate IS_SAFE per image using the classification field
+    train_df['is_image_safe'] = train_df['road_condition_classification'] == 'safe'
     
     # Calculate edge scores
     # Aggregation:
@@ -188,7 +187,15 @@ def generate_safety_map():
     print(f"Minimal Graph. Nodes: {len(G.nodes)}, Edges: {len(G.edges)}")
     
     # --- OUTPUT TXT: Graph Data ---
-    txt_output = 'output/graph_data.txt'
+    # --- OUTPUT TXT: Graph Data ---
+    # Ensure output is in component2/output
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    output_dir = os.path.join(base_dir, 'output')
+    
+    if not os.path.exists(output_dir):
+        os.makedirs(output_dir)
+        
+    txt_output = os.path.join(output_dir, 'graph_data.txt')
     with open(txt_output, 'w') as f:
         f.write("NODE1\tNODE2\tSAFETY_SCORE\tIS_SAFE\tDISTANCE\n")
         cnt = 0
@@ -201,7 +208,7 @@ def generate_safety_map():
     print(f"Graph data saved to {txt_output} ({cnt} edges)")
 
     # --- OUTPUT TXT: Edge Images Map ---
-    img_output = 'output/edge_images.txt'
+    img_output = os.path.join(output_dir, 'edge_images.txt')
     with open(img_output, 'w') as f:
         f.write("NODE1\tNODE2\tIMAGE_FILES\n")
         cnt_img = 0
@@ -251,7 +258,7 @@ def generate_safety_map():
         ).add_to(m)
     
     # output_map = 'graph_safety_map.html'
-    output_map = 'output/safety_map.html' # Unified name
+    output_map = os.path.join(output_dir, 'safety_map.html') # Unified name
     m.save(output_map)
     print(f"Interactive graph map saved to {output_map}")
 
