@@ -195,7 +195,7 @@ The system generates two primary interactive visualizations. The first is a cove
 
 
 \subsection{Objective and Technologies}
-Fine-tune an object detector to recognize 10 road-condition problem types (pothole, crack, flooding, construction\_zone, debris, uneven\_surface, speed\_bump, road\_patch, manhole\_cover, sewage\_drain) and derive a binary assessment (safe vs.\ hazardous) consistent with the Component~1's danger-score. We used YOLOv8 for its small-object performance and integrated evaluation tools. Training/inference ran on Python (Ultralytics YOLOv8, PyTorch, CUDA) with an NVIDIA RTX 4070 Ti GPU.
+Fine-tune an object detector to recognize 10 road-condition problem types (pothole, crack, flooding, constructianyone got on\_zone, debris, uneven\_surface, speed\_bump, road\_patch, manhole\_cover, sewage\_drain) and derive a binary assessment (safe vs.\ hazardous) consistent with the Component~1's danger-score. We used YOLOv8 for its small-object performance and integrated evaluation tools. Training/inference ran on Python (Ultralytics YOLOv8, PyTorch, CUDA) with an NVIDIA RTX 4070 Ti GPU.
 
 \subsection{Data Preparation and Splits}
 The annotated dataset was normalized to absolute path lists and split into train/val/test at approximately 70/15/15 (528/117/109 images). Each split preserved paired YOLO label files. The training script validates label presence and emits cleaned lists plus \texttt{data.yaml} in \texttt{yolov8\_artifacts/}. Augmentations enabled: horizontal flip (0.5), small rotations (5$^\circ$), scale (0.5), translate (0.1), and mosaic (used early, turns off near the end).
@@ -253,6 +253,90 @@ Recall on rare/small classes remains low. Potential improvements:
 
 \section{Intelligent Navigation System}
 % Component 4
+
+\subsection{Introduction}
+In this component, the objective was to create a program that would take advantage of the AI
+model created in the 3rd component, and apply it to the problem of vehicle routing from point
+a to point b n the face of potential obstacles that might be unsafe to drive over or along. The 
+navigation system is dynamic, and can discover new paths based off various metrics like distance, and 
+road safety levels should one path prove unsafe. The system also has support for selecting and 
+maintaining paths for multiple start and endpoints beyond just a single pair (up to 3), displays
+the paths, and can have its visuals tuned to remove distracting elements like labels or edges
+that're unused in any path.
+\subsection{Program Structure}
+The navigation system has a couple main sections (not necessarily in this order): i) the graph data
+structure implementation, ii) setup of the graphical user interface, iii) the implementations of
+the various pathfinding algorithms supported by the system, iv) path discovery and manipulation, and
+v) reporting status information.
+
+\subsection{Graph Implementation}
+Our implementation of a graph is done with an adjacency matrix to ensure that we can efficiently
+do things like test for the existence of edges, find outgoing edges from some edge, and extract
+various attributes associated with edges. The graph implementation reads from the $data.txt$
+and $edge_images.txt$ files, which store edges and their associated images respectively, and
+parses them into a readable format. From here, we can also transform the graph into a networkx
+graph that is suitable for rendering.
+
+\subsection{Graphical User Interface}
+The graphical user interface used for this part of the assignment was Tkinter (a set of bindings to
+Tcl's graphical toolkit), which is present in almost all Python distributions. This makes it very
+easy to use on other platforms. Graphics setup is largely straight forward-- creating widgets, and
+arranging them onto the window. Also as part of the user interface is an event log, which serves as
+a mechanism of reporting various things to the user, like when path computation is beginning, when a
+path is discarded, the changes in expected time during travel, and giving reasons why some paths
+were skipped. The user also has a choice in how the graph is rendered, and what algorithm is used
+for path discovery. The nodes, labels, and (non-path) edges can all be toggled on or off to remove
+lots of visual clutter, and the algorithms of choice are Dijkstra's algorithm, A*, and a version of
+Dijkstra's algorithm that utilizes a blend of distance and safety as is discussed in the next
+subsection.
+
+\subsection{Path finding Algorithms}
+The implementation of the various pathfinding algorithms is one half of where the bulk of the
+effort is put into for this component. We were tasked with implementing classic algorithms used in
+pathfinding like A*, and Dijkstra's algorithm. We were also tasked with using a custom way of
+computing the weights of an edge during path finding using the safety score and the distance of the
+edge which is information accessible through the graph implementation. As far as implementations
+go, these were fairly straight forward, and don't do much special compared to the standard
+mechanisms of the algorithm. For both Dijkstra's algorithm and A*, we took advantage of the heap 
+implementation that's native to python called heapq, and used it to create a priority queue that the
+nodes of the graph could be put into. These functions also accepted a callback as an argument that 
+would compute the weight of a requested edge in the case of Dijkstra's algorithm, or apply a
+heuristic to a node.
+
+
+Since Dijkstra's algorithm is required to find the shortest $safe$ paths,
+the weight function of explicitly returns a value of positive infinity for the edge weight for non
+safe edges, which means the nodes get ignored for the most part. For the custom weight function, we
+decided on modeling a fairly simple intuition for what a bad path to take might be: the less safe
+the path is, the less you should prioritize it. You also may consider how far away node is, which this implementation does; the custom heuristic is the product of the reciprocal of the safety score
+of the edge, and the distance between the two endpoints of the edge. This means that the less safe
+the edge is, the lower the safety score.
+
+
+\subsection{Path Discovery and Manipulation}
+Being a progrma that is essentially one giant graph manipulation problem, we deal with paths in
+almost everywhere in critical code. Path discovery and manipulation takes up the bulk of the code
+infact. Some of the critical functions are the path routing, score computation, and edge analysis
+functions. Path routing is the function that does the primary work of discovering the paths.
+It's strategy is to find one or more (up to 3) potential paths to the target location from the
+starting point. To do this, it takes advantage of problems in the safety of the roadway. Should a
+problem be found using the AI to observe the image associated with the edge, the path won't
+be selected as the primary path due to analysis of the path that found it to be sufficiently unsafe,
+but will be put aside.
+
+
+This is the part of the assignment that actually utilizes the AI to do the 
+analysis. The AI will find any dangers on or along the road, and report what it finds. From this, we
+compute the safety score (a capped danger score), as well as whether or not the path is sufficiently
+safe (having a danger score of < 0.5 makes you safe). Once (or if) a safe path is found, it along
+with up to 3 (including itself) previously tested paths will be rendered to the screen in the same
+color as the final safe path, along with information about the path like its safety score (which is
+the smallest safety score in the path: you are only as strong as your weakest link after all), the
+estimated distance, as well as the amount of time it would likely take in minutes.
+\subsection{Deliverables}
+For this component, the main deliverables were the implementation of the program itself, this section
+of the technical report on the structure and layout of the program, the user interface, and a
+demonstration which has been done in the form of a video.
 
 \section{Conclusion}
 This project successfully demonstrated a working prototype of an intelligent road safety monitoring system. By restricting the scope to the downtown St. Catharines core, the integration of geospatial data with computer vision outputs was rigorously tested.
