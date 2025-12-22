@@ -49,39 +49,72 @@ Developed for the **Smart City AI Industry Project (COSC 3P71)**, this system de
 
 ---
 
-## 🚀 Getting Started
+## 🧩 Components & Usage
 
-Follow these steps to set up the project locally.
+### 1. Data Collection (Component 1)
+**macOS App for Road Data Acquisition**
+A native macOS application designed to collect high-frequency street-level imagery and GPS telemetry. It interfaces with an external GPS receiver (via NMEA/TCP) and a webcam to build the raw dataset.
 
-### Prerequisites
+<div align="center">
+  <img src="report/figures/webcam_setup.png" width="600" alt="Webcam Setup">
+</div>
 
-Ensure you have Python installed. The project relies on several key scientific libraries.
+**How to Run:**
+```sh
+# Install dependencies
+pip install -r component1/requirements.txt
 
-### Installation
+# Run the capture application
+# Requires NMEA stream from a device (e.g., GPS2IP on iPhone)
+python component1/capture_app.py --ip <nmea_ip> --port <nmea_port>
+```
 
-1.  **Clone the repository**
-    ```sh
-    git clone https://github.com/yourusername/Roadworks.git
-    cd Roadworks
-    ```
+### 2. Geospatial Mapping (Component 2)
+**Network Construction & Safety Scoring**
+Constructs a directed graph of the road network using **OSMnx**. It maps captured images to graph edges and calculates safety scores ($S = \frac{1}{1+D}$) to identify hazardous road segments.
 
-2.  **Install Dependencies**
-    ```sh
-    pip install pandas osmnx networkx numpy folium matplotlib torch scipy tk matplotlib 
-    ```
+<div align="center">
+  <img src="report/figures/safety_map.png" width="45%" alt="Safety Map">
+  <img src="report/figures/coverage_heatmap.png" width="45%" alt="Coverage Heatmap">
+</div>
 
-    You may also need to install packages like python3-pil.imagetk under Debian.
+**How to Run:**
+```sh
+# Generate the road network graph and heatmaps
+python component2/generate_graph.py
+```
+*Output: `component2/output/safety_map.html`*
 
-### Usage
+### 3. AI Model (Component 3)
+**YOLOv8 Road Defect Detection**
+A fine-tuned YOLOv8 model capable of detecting 10 types of road defects (potholes, cracks, etc.). It powers the safety scoring system by quantifying road damage from raw imagery.
 
-1.  **Generate the Graph**
-    Run the main script to process data and build the road network graph.
-    ```sh
-    python component2/generate_graph.py
-    ```
+<div align="center">
+  <img src="report/figures/prediction.jpg" width="600" alt="Model Prediction">
+</div>
 
-2.  **View Visualizations**
-    Open the generated HTML maps in your browser to explore the safety heatmaps and coverage density.
+**How to Run:**
+```sh
+# Training (requires GPU recommended)
+python component3/train_yolov8.py
+
+# Inference on a dataset
+python component3/infer_yolov8.py --source dataset/test_images
+```
+
+### 4. Intelligent Navigation (Component 4)
+**Safety-Aware Routing Engine**
+The final product: a dynamic navigation system that finds the safest path between two points. It uses the weighted safety graph to route vehicles away from detected hazards.
+
+<div align="center">
+  <img src="report/figures/program_example.png" width="600" alt="Navigation System">
+</div>
+
+**How to Run:**
+```sh
+# Launch the navigation GUI
+python component4/main.py
+```
 
 ---
 
