@@ -389,10 +389,8 @@ def route(graph, model, start, stop, label, index, image, method, eventlog):
     """Given a start point and a target, determine a path to the target. This is done by
     constructing an initial path, and then examining the path for any safety problems.
     The path is then re-computed, taking the new safety considerations into account.
-    Each time a path is computed, it is appended to the end of the list. The path that was
-    finally chosen as the safe path will be the last one in the list. This function will
-    also log obstacles to the eventlog to alert the user of path changes mid-computation,
-    and generate at most 3 paths total, where the first one is always the most successful.
+    This function will also log obstacles to the eventlog to alert the user of path changes
+    mid-computation, and generate at most 3 paths total, where the first one is always the most successful.
     """
 
     global numlogs
@@ -473,37 +471,6 @@ def path_time(path):
         return round(sum(graph.dist_between(edge[0], edge[1]) for edge in path) / 60, 3)
 
 
-def route_n(graph, model, start, stop, index, image, method, eventlog):
-    """Routes at most n paths. Used for displaying multiple route options, where
-    n is the number of labels. Writes report information to the label. Multiple
-    routes are picked
-    """
-
-    newgraph = copy.deepcopy(graph)
-    paths = []
-
-    for index, label in enumerate(labels):
-        print(f"Operating on label {label}")
-
-        path = route(newgraph, model, start, stop, labels, image, method, eventlog)
-
-        # No more paths remain; stop early.
-        if len(path) == 0:
-            print("Not enough paths.")
-            break
-
-        currentpaths.append(path)
-        paths.append(path)
-        
-        # Remove every edge in the path from the graph
-        for edge in path:
-            newgraph.del_edge(edge[0], edge[1])
-
-        draw_paths(graph, paths, image)
-        label.configure(text=make_text(graph, path, COLOR_NAMES[index]))
-        rootwin.update()
-
-    print("Complete.")
 
 def setup_gui(graph: Graph, model) -> None:
     """Sets up the GUI for the user
@@ -515,6 +482,7 @@ def setup_gui(graph: Graph, model) -> None:
     lefthalf =  tkinter.Frame(botframe)
     righthalf = tkinter.Frame(rootwin)
 
+    # Labels for the first node pair
     startlabel1 = tkinter.Label(lefthalf, text="Start Node (1)")
     startentry1 = tkinter.Entry(lefthalf)
     endlabel1 = tkinter.Label(lefthalf, text="End Node (1)")
@@ -524,6 +492,7 @@ def setup_gui(graph: Graph, model) -> None:
         command=lambda: route(graph, model, startentry1.get(), endentry1.get(), label1, 0, image, method.current(), eventlog)
     )
 
+    # Labels for the second node pair
     startlabel2 = tkinter.Label(lefthalf, text="Start Node (2)")
     startentry2 = tkinter.Entry(lefthalf)
     endlabel2 = tkinter.Label(lefthalf, text="End Node (2)")
@@ -533,6 +502,7 @@ def setup_gui(graph: Graph, model) -> None:
         command=lambda: route(graph, model, startentry2.get(), endentry2.get(), label2, 1, image, method.current(), eventlog)
     )
 
+    # Labels for the thid node pair
     startlabel3 = tkinter.Label(lefthalf, text="Start Node (3)")
     startentry3 = tkinter.Entry(lefthalf)
     endlabel3 = tkinter.Label(lefthalf, text="End Node (3)")
@@ -542,6 +512,7 @@ def setup_gui(graph: Graph, model) -> None:
         command=lambda: route(graph, model, startentry3.get(), endentry3.get(), label3, 2, image, method.current(), eventlog)
     )
 
+    # Labels for the right side of the screen
     shownodes_label = ttk.Label(righthalf, text="Show nodes")
     shownodes_check = ttk.Checkbutton(righthalf, onvalue=True, offvalue=False, variable=shownodes,
                                       command=lambda: draw_paths(graph, currentpaths, image))
@@ -564,6 +535,7 @@ def setup_gui(graph: Graph, model) -> None:
     # Initially, we don't have any paths.
     draw_paths(graph, [], image)
 
+    # Place all widget
     image.grid(row=0, column=0, sticky=tkinter.W)
     botframe.grid(row=1, column=0, sticky=tkinter.W)
     righthalf.grid(row=0, column=1)

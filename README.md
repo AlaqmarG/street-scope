@@ -67,8 +67,10 @@ Ensure you have Python installed. The project relies on several key scientific l
 
 2.  **Install Dependencies**
     ```sh
-    pip install pandas osmnx networkx numpy folium matplotlib
+    pip install pandas osmnx networkx numpy folium matplotlib torch scipy tk matplotlib 
     ```
+
+    You may also need to install packages like python3-pil.imagetk under Debian.
 
 ### Usage
 
