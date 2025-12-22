@@ -1,0 +1,16 @@
+path: "C:/Pam/School/University/Year 4/COSC 3P71/Industry Project/Part 3/yolov8_artifacts"
+train: "C:/Pam/School/University/Year 4/COSC 3P71/Industry Project/Part 3/yolov8_artifacts/train_images.txt"
+val: "C:/Pam/School/University/Year 4/COSC 3P71/Industry Project/Part 3/yolov8_artifacts/val_images.txt"
+test: "C:/Pam/School/University/Year 4/COSC 3P71/Industry Project/Part 3/yolov8_artifacts/test_images.txt"
+nc: 10
+names:
+  0: pothole
+  1: crack
+  2: flooding
+  3: construction_zone
+  4: debris
+  5: uneven_surface
+  6: speed_bump
+  7: road_patch
+  8: manhole_cover
+  9: sewage_drain
