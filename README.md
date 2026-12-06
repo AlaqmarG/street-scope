@@ -30,7 +30,6 @@ The detector is weak. The report gives validation mAP50 0.205 and test mAP50 0.2
 
 - Prototype quality. The parts are linked by copied files and hardcoded paths, so there is no single command that runs the whole pipeline.
 - Given the accuracy above, the model is not reliable enough to find hazards on its own.
-- No licence file is included.
 
 ## Authors
 
@@ -44,4 +43,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 
 ## License
 
-No licence file is included yet, so all rights are reserved by the authors for now.
+Apache 2.0, see LICENSE and NOTICE
