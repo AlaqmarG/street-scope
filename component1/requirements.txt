@@ -1,4 +1,4 @@
-folium>=0.15.0
-Pillow>=10.0.0
-pynmea2>=1.18.0
-pyobjc-framework-Cocoa>=10.0
+folium>=1.0.0
+Pillow>=13.0.0
+pynmea2>=1.19.0
+pyobjc-framework-Cocoa>=13.1
