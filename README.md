@@ -37,3 +37,11 @@ The detector is weak. The report gives validation mAP50 0.205 and test mAP50 0.2
 Connor Bernard, Alaqmar Gandhi, Braxton Holmes and Pamela Soltero, Department of Computer Science, Brock University.
 
 Full write-up: [report/report.pdf](report/report.pdf).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md).
+
+## License
+
+No licence file is included yet, so all rights are reserved by the authors for now.
