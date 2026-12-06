@@ -1,136 +1,39 @@
-<div align="center">
+# Street Scope (Roadworks)
 
-# 🚧 Roadworks
-### Intelligent Road Safety Monitoring & Geospatial Analysis
+Course project that finds road defects in street-level photos and uses the results to weight a road network by safety, then plans routes over it. It was built for the Smart City AI Industry Project (COSC 3P71) at Brock University by four students.
 
-[![Python](https://img.shields.io/badge/Python-3.9%2B-blue?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+It has four parts:
 
-<p align="center">
-  <em>Leveraging computer vision and geospatial intelligence to transform urban infrastructure monitoring.</em>
-</p>
+1. `component1`: a macOS capture script (PyObjC) that takes a webcam photo roughly every 20 m, tagged with GPS from an NMEA stream (for example GPS2IP on a phone).
+2. `component2`: builds an OSMnx road graph, maps photos to edges, and gives each edge a safety score `S = 1 / (1 + D)`, where `D` is the mean danger score of the images on that edge. Edges with no images get 1.0. Output is Folium HTML maps.
+3. `component3`: trains and runs a YOLOv8m model on 10 road-defect classes (pothole, crack and others, see `dataset/obj.names`). Danger scores in `dataset/*_dataset.csv` come from the hand-annotated labels, not from the model's predictions.
+4. `component4`: a tkinter app that finds a route with Dijkstra or A*, using the safety weights. It runs the model on edge images at route time.
 
-</div>
+![Safety map](report/figures/safety_map.png)
+![Routing app](report/figures/program_example.png)
 
----
+## Running it
 
-## 📖 About The Project
+None of this was run when the README was rewritten, so treat the commands as untested. The scripts depend on paths from the original authors' machines.
 
-**Roadworks** is an AI-driven prototype designed to automate the assessment of road safety conditions. By integrating street-level imagery with advanced geospatial networks, it provides actionable insights for smart city infrastructure.
+- Component 1 needs macOS, Python 3.11+, a webcam and an NMEA stream:
+  `pip install -r component1/requirements.txt`, then `python component1/capture_app.py --ip <nmea_ip> --port <nmea_port>`.
+- Component 2: `generate_graph.py` and `generate_heatmap.py` hardcode `/Users/alaqmar/Documents/Roadworks/dataset/...` for the CSVs. Edit those paths to point at `dataset/obj_train_data_dataset.csv` and `dataset/obj_test_data_dataset.csv`, then run `python component2/generate_graph.py` (writes `safety_map.html`, `graph_data.txt`, `edge_images.txt`) and `python component2/generate_heatmap.py`. It downloads OSM data, so it needs internet.
+- Component 3: `train_yolov8.py` defaults to a dataset directory that is not in the repo, so pass `--dataset-dir dataset`. Inference needs weights: `python component3/infer_yolov8.py --weights component3/yolov8_runs/exp/weights/best.pt --source dataset/obj_test_data`.
+- Component 4: from the repo root, `python component4/main.py`. It loads the weights and images through relative paths. A screen recording is in `component4/demonstration.mkv`.
 
-Developed for the **Smart City AI Industry Project (COSC 3P71)**, this system demonstrates the complete pipeline from raw data collection to intelligent, safety-aware navigation.
+## Results
 
-<div align="center">
-  <img src="https://raw.githubusercontent.com/tandpfun/skill-icons/main/icons/Python-Dark.svg" width="50"/>
-  <span style="font-size: 50px;">+</span>
-  <img src="https://raw.githubusercontent.com/tandpfun/skill-icons/main/icons/OpenCV-Dark.svg" width="50"/>
-</div>
+The detector is weak. The report gives validation mAP50 0.205 and test mAP50 0.212, with recall around 0.2 (`report/report.tex`, lines 222-225). Training `results.csv` peaks at mAP50 0.242 (epoch 95). The model was trained on 528 images and validated on 117, with 109 held out for testing (754 frames in total). All data is from one survey in the Niagara area on 2025-11-14.
 
----
+## Limits
 
-## ✨ Key Features
+- Prototype quality. The parts are linked by copied files and hardcoded paths, so there is no single command that runs the whole pipeline.
+- Given the accuracy above, the model is not reliable enough to find hazards on its own.
+- No licence file is included.
 
-| Feature | Description |
-| :--- | :--- |
-| 👁️ **Computer Vision** | Automated detection of road defects like potholes and cracks using deep learning models. |
-| 🗺️ **Geospatial Mapping** | Seamless integration with **OpenStreetMap** (OSMnx) to construct accurate road networks. |
-| 📊 **Safety Scoring** | Custom algorithms that weight graph edges based on visual danger scores ($S = \frac{1}{1+D}$). |
-| 🚦 **Smart Navigation** | Directed graph construction enabling safety-prioritized route planning and analysis. |
+## Authors
 
----
+Connor Bernard, Alaqmar Gandhi, Braxton Holmes and Pamela Soltero, Department of Computer Science, Brock University.
 
-## 🛠️ Built With
-
-*   ![Python](https://img.shields.io/badge/python-3670A0?style=flat-square&logo=python&logoColor=ffdd54) **Python 3.x**
-*   ![Pandas](https://img.shields.io/badge/pandas-%23150458.svg?style=flat-square&logo=pandas&logoColor=white) **Pandas**
-*   ![NumPy](https://img.shields.io/badge/numpy-%23013243.svg?style=flat-square&logo=numpy&logoColor=white) **NumPy**
-*   **OSMnx** & **NetworkX** (Graph Theory)
-*   **Folium** (Interactive Visualizations)
-*   **YOLO / CVAT** (Object Detection & Annotation)
-
----
-
-## 🧩 Components & Usage
-
-### 1. Data Collection (Component 1)
-**macOS App for Road Data Acquisition**
-A native macOS application designed to collect high-frequency street-level imagery and GPS telemetry. It interfaces with an external GPS receiver (via NMEA/TCP) and a webcam to build the raw dataset.
-
-<div align="center">
-  <img src="report/figures/webcam_setup.png" width="600" alt="Webcam Setup">
-</div>
-
-**How to Run:**
-```sh
-# Install dependencies
-pip install -r component1/requirements.txt
-
-# Run the capture application
-# Requires NMEA stream from a device (e.g., GPS2IP on iPhone)
-python component1/capture_app.py --ip <nmea_ip> --port <nmea_port>
-```
-
-### 2. Geospatial Mapping (Component 2)
-**Network Construction & Safety Scoring**
-Constructs a directed graph of the road network using **OSMnx**. It maps captured images to graph edges and calculates safety scores ($S = \frac{1}{1+D}$) to identify hazardous road segments.
-
-<div align="center">
-  <img src="report/figures/safety_map.png" width="45%" alt="Safety Map">
-  <img src="report/figures/coverage_heatmap.png" width="45%" alt="Coverage Heatmap">
-</div>
-
-**How to Run:**
-```sh
-# Generate the road network graph and heatmaps
-python component2/generate_graph.py
-```
-*Output: `component2/output/safety_map.html`*
-
-### 3. AI Model (Component 3)
-**YOLOv8 Road Defect Detection**
-A fine-tuned YOLOv8 model capable of detecting 10 types of road defects (potholes, cracks, etc.). It powers the safety scoring system by quantifying road damage from raw imagery.
-
-<div align="center">
-  <img src="report/figures/prediction.jpg" width="600" alt="Model Prediction">
-</div>
-
-**How to Run:**
-```sh
-# Training (requires GPU recommended)
-python component3/train_yolov8.py
-
-# Inference on a dataset
-python component3/infer_yolov8.py --source dataset/test_images
-```
-
-### 4. Intelligent Navigation (Component 4)
-**Safety-Aware Routing Engine**
-The final product: a dynamic navigation system that finds the safest path between two points. It uses the weighted safety graph to route vehicles away from detected hazards.
-
-<div align="center">
-  <img src="report/figures/program_example.png" width="600" alt="Navigation System">
-</div>
-
-**How to Run:**
-```sh
-# Launch the navigation GUI
-python component4/main.py
-```
-
----
-
-## 👥 Authors
-
-*   **Connor Bernard**
-*   **Alaqmar Gandhi**
-*   **Braxton Holmes**
-*   **Pamela Soltero**
-
-Department of Computer Science, **Brock University**
-
----
-
-## 📄 License & Acknowledgments
-
-This project is part of COSC 3P71. Special thanks to the open-source community for tools like OSMnx and NetworkX that made this analysis possible.
-
-[**View Full Report (PDF)**](report/writeup.pdf)
+Full write-up: [report/report.pdf](report/report.pdf).
